@@ -430,7 +430,7 @@ app.get('/api/widget/summary', requireWidgetAuth, async (req, res) => {
     })),
     overdue: todos.rows.filter(t => t.date < today && !t.completed),
     todos_today: todos.rows.filter(t => t.date === today),
-    upcoming: todos.rows.filter(t => t.date > today).slice(0, 5),
+    upcoming: todos.rows.filter(t => t.date > today).slice(0, 15),
     heatmap: {
       counts,
       total: Object.values(counts).reduce((s, n) => s + n, 0),
