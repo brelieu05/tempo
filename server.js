@@ -372,7 +372,7 @@ app.get('/api/widget/summary', requireWidgetAuth, async (req, res) => {
   const [habits, completions, todos, graphHabits, graphTodos] = await Promise.all([
     pool.query('SELECT id, name FROM habits ORDER BY created_at ASC'),
     pool.query('SELECT habit_id, date FROM habit_completions WHERE date >= $1', [cutoff]),
-    pool.query('SELECT id, date, text, completed FROM todos WHERE date >= $1 ORDER BY date ASC, ctid ASC', [today]),
+    pool.query('SELECT id, date, text, completed FROM todos WHERE date >= $1 OR completed = FALSE ORDER BY date ASC, ctid ASC', [today]),
     pool.query('SELECT date, COUNT(*) AS cnt FROM habit_completions WHERE date >= $1 GROUP BY date', [cutoff]),
     pool.query('SELECT date, COUNT(*) AS cnt FROM todos WHERE completed = TRUE AND date >= $1 GROUP BY date', [cutoff]),
   ])
@@ -404,6 +404,7 @@ app.get('/api/widget/summary', requireWidgetAuth, async (req, res) => {
       done_today: !!doneByDate[today]?.has(h.id),
       streak: streakFor(h.id),
     })),
+    overdue: todos.rows.filter(t => t.date < today && !t.completed),
     todos_today: todos.rows.filter(t => t.date === today),
     upcoming: todos.rows.filter(t => t.date > today).slice(0, 5),
     heatmap: {
