@@ -370,9 +370,25 @@ function requireWidgetAuth(req, res, next) {
 }
 
 app.get('/api/widget/summary', requireWidgetAuth, async (req, res) => {
-  const today = /^\d{4}-\d{2}-\d{2}$/.test(req.query.today || '')
+  // Logical today honors the custom day-start time, matching the app:
+  // before day-start, it is still "yesterday" for habits and tasks.
+  let today = /^\d{4}-\d{2}-\d{2}$/.test(req.query.today || '')
     ? req.query.today
     : new Date().toISOString().slice(0, 10)
+  const nowMatch = /^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2})$/.exec(req.query.now || '')
+  if (nowMatch) {
+    const { rows } = await pool.query(
+      'SELECT day_start_hour, day_start_minute FROM notification_settings WHERE id = 1'
+    )
+    const startMinutes = (rows[0]?.day_start_hour ?? 0) * 60 + (rows[0]?.day_start_minute ?? 0)
+    const nowMinutes = parseInt(nowMatch[2]) * 60 + parseInt(nowMatch[3])
+    today = nowMatch[1]
+    if (startMinutes > 0 && nowMinutes < startMinutes) {
+      const d = new Date(today + 'T00:00:00Z')
+      d.setUTCDate(d.getUTCDate() - 1)
+      today = d.toISOString().slice(0, 10)
+    }
+  }
   const cutoffDate = new Date(today + 'T00:00:00Z')
   cutoffDate.setUTCDate(cutoffDate.getUTCDate() - 400)
   const cutoff = cutoffDate.toISOString().slice(0, 10)
