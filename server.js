@@ -351,6 +351,68 @@ function startScheduler() {
   }, 60 * 1000)
 }
 
+
+// ── Widget summary (read-only, for Scriptable home-screen widgets) ──
+// Auth: WIDGET_API_KEY (read-only, safe to store on the phone) or a
+// login JWT. Pass ?today=YYYY-MM-DD in the phone's timezone.
+function requireWidgetAuth(req, res, next) {
+  const header = req.headers['authorization']
+  if (process.env.WIDGET_API_KEY && header === `Bearer ${process.env.WIDGET_API_KEY}`) return next()
+  return requireAuth(req, res, next)
+}
+
+app.get('/api/widget/summary', requireWidgetAuth, async (req, res) => {
+  const today = /^\d{4}-\d{2}-\d{2}$/.test(req.query.today || '')
+    ? req.query.today
+    : new Date().toISOString().slice(0, 10)
+  const cutoffDate = new Date(today + 'T00:00:00Z')
+  cutoffDate.setUTCDate(cutoffDate.getUTCDate() - 400)
+  const cutoff = cutoffDate.toISOString().slice(0, 10)
+
+  const [habits, completions, todos, graphHabits, graphTodos] = await Promise.all([
+    pool.query('SELECT id, name FROM habits ORDER BY created_at ASC'),
+    pool.query('SELECT habit_id, date FROM habit_completions WHERE date >= $1', [cutoff]),
+    pool.query('SELECT id, date, text, completed FROM todos WHERE date >= $1 ORDER BY date ASC, ctid ASC', [today]),
+    pool.query('SELECT date, COUNT(*) AS cnt FROM habit_completions WHERE date >= $1 GROUP BY date', [cutoff]),
+    pool.query('SELECT date, COUNT(*) AS cnt FROM todos WHERE completed = TRUE AND date >= $1 GROUP BY date', [cutoff]),
+  ])
+
+  const doneByDate = {}
+  for (const row of completions.rows) {
+    ;(doneByDate[row.date] ||= new Set()).add(row.habit_id)
+  }
+  const streakFor = (habitId) => {
+    let streak = 0
+    const d = new Date(today + 'T00:00:00Z')
+    while (doneByDate[d.toISOString().slice(0, 10)]?.has(habitId)) {
+      streak++
+      d.setUTCDate(d.getUTCDate() - 1)
+    }
+    return streak
+  }
+
+  const counts = {}
+  for (const row of [...graphHabits.rows, ...graphTodos.rows]) {
+    counts[row.date] = (counts[row.date] || 0) + parseInt(row.cnt)
+  }
+
+  res.json({
+    today,
+    habits: habits.rows.map(h => ({
+      id: h.id,
+      name: h.name,
+      done_today: !!doneByDate[today]?.has(h.id),
+      streak: streakFor(h.id),
+    })),
+    todos_today: todos.rows.filter(t => t.date === today),
+    upcoming: todos.rows.filter(t => t.date > today).slice(0, 5),
+    heatmap: {
+      counts,
+      total: Object.values(counts).reduce((s, n) => s + n, 0),
+    },
+  })
+})
+
 // ── SPA fallback (serve built frontend) ─────────────────────────────────────
 app.use(express.static(join(__dirname, 'dist')))
 
