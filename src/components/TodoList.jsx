@@ -142,6 +142,12 @@ export default function TodoList({
   const completedCount = todayTodos.filter((t) => t.completed).length
   const totalCount = todayTodos.length
 
+  // Overdue: incomplete todos from past dates, oldest first
+  const overdueTodos = Object.keys(todos)
+    .filter((d) => d < today)
+    .sort()
+    .flatMap((d) => (todos[d] || []).filter((todo) => !todo.completed))
+
   // Future dates that have planned todos
   const futureDates = Object.keys(todos)
     .filter((d) => d > today)
@@ -186,6 +192,26 @@ export default function TodoList({
           <span className="badge-date">{formatDisplayDate(today)}</span>
         </div>
       </div>
+
+      {overdueTodos.length > 0 && (
+        <div className="overdue-section">
+          <div className="overdue-section-title">
+            <span>Overdue</span>
+            <span className="badge badge-overdue">{overdueTodos.length}</span>
+          </div>
+          {overdueTodos.map((todo) => (
+            <div key={todo.id} className="overdue-row">
+              <TodoRow
+                todo={todo}
+                onToggle={onToggleTodo}
+                onDelete={onDeleteTodo}
+                onRemind={setReminderTodo}
+              />
+              <span className="overdue-date">{formatDisplayDate(todo.date)}</span>
+            </div>
+          ))}
+        </div>
+      )}
 
       <div className="tracker-list">
         {todayTodos.length === 0 ? (

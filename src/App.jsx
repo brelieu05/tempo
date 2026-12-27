@@ -63,7 +63,7 @@ export default function App() {
       const [habitsRes, completionsRes, todosRes, graphRes, settingsRes] = await Promise.all([
         apiFetch('/api/habits'),
         apiFetch('/api/habit-completions'),
-        apiFetch(`/api/todos?from=${todayStr}&to=${addDays(todayStr, 13)}`),
+        apiFetch(`/api/todos?from=${addDays(todayStr, -365)}&to=${addDays(todayStr, 13)}`),
         apiFetch('/api/graph-data'),
         apiFetch('/api/notification-settings'),
       ])
