@@ -184,6 +184,14 @@ app.post('/api/todos', requireAuth, async (req, res) => {
   res.json({ success: true })
 })
 
+app.delete('/api/todos/past', requireAuth, async (req, res) => {
+  const today = /^\d{4}-\d{2}-\d{2}$/.test(req.query.today || '')
+    ? req.query.today
+    : new Date().toISOString().slice(0, 10)
+  const result = await pool.query('DELETE FROM todos WHERE date < $1', [today])
+  res.json({ deleted: result.rowCount })
+})
+
 app.delete('/api/todos/:id', requireAuth, async (req, res) => {
   await pool.query('DELETE FROM todos WHERE id = $1', [req.params.id])
   res.json({ success: true })

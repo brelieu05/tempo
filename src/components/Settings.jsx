@@ -24,6 +24,8 @@ export default function Settings({ onBack }) {
   const [newTime, setNewTime] = useState('09:00')
   const [saved, setSaved] = useState(false)
   const [dayStartSaved, setDayStartSaved] = useState(false)
+  const [confirmClear, setConfirmClear] = useState(false)
+  const [clearedCount, setClearedCount] = useState(null)
 
   useEffect(() => {
     apiFetch('/api/notification-settings')
@@ -74,6 +76,15 @@ export default function Settings({ onBack }) {
       method: 'POST',
       body: JSON.stringify(reminder),
     })
+  }
+
+  async function clearPastTodos() {
+    const now = new Date()
+    const today = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
+    const res = await apiFetch(`/api/todos/past?today=${today}`, { method: 'DELETE' })
+    const data = await res.json().catch(() => ({}))
+    setClearedCount(data.deleted ?? 0)
+    setConfirmClear(false)
   }
 
   async function deleteReminder(id) {
@@ -183,6 +194,25 @@ export default function Settings({ onBack }) {
               />
               <button type="submit" className="settings-save-btn">Add</button>
             </form>
+          </div>
+          {/* Clear past todos */}
+          <div className="card settings-card" style={{ marginTop: 16 }}>
+            <div className="settings-section-title">Past todos</div>
+            <p className="settings-description">
+              Delete every todo dated before today, completed or not. This cannot be undone.
+            </p>
+            <div className="settings-row">
+              {clearedCount !== null ? (
+                <span className="settings-description">Deleted {clearedCount} past todo{clearedCount === 1 ? '' : 's'}.</span>
+              ) : confirmClear ? (
+                <>
+                  <button className="settings-save-btn" onClick={clearPastTodos}>Yes, delete them</button>
+                  <button className="logout-btn" onClick={() => setConfirmClear(false)}>Cancel</button>
+                </>
+              ) : (
+                <button className="settings-save-btn" onClick={() => setConfirmClear(true)}>Clear past todos</button>
+              )}
+            </div>
           </div>
         </section>
       </main>
