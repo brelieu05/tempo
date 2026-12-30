@@ -1,5 +1,5 @@
 import React, { useState, useCallback, useEffect, useRef } from 'react'
-import { TbBellPlus } from 'react-icons/tb'
+import { TbBellPlus, TbCalendarPlus } from 'react-icons/tb'
 import { apiFetch } from '../api.js'
 
 const TIMEZONE = Intl.DateTimeFormat().resolvedOptions().timeZone
@@ -85,7 +85,7 @@ function ReminderModal({ todo, onClose }) {
   )
 }
 
-function TodoRow({ todo, onToggle, onDelete, onRemind }) {
+function TodoRow({ todo, onToggle, onDelete, onRemind, onReschedule }) {
   return (
     <div className="todo-row">
       <button
@@ -100,6 +100,17 @@ function TodoRow({ todo, onToggle, onDelete, onRemind }) {
       <span className={`todo-text${todo.completed ? ' done' : ''}`}>
         {todo.text}
       </span>
+
+      {onReschedule && (
+        <button
+          className="todo-reschedule-btn"
+          onClick={() => onReschedule(todo.id)}
+          aria-label="Move task to today"
+          title="Move to today"
+        >
+          <TbCalendarPlus size={15} />
+        </button>
+      )}
 
       <button
         className="todo-remind-btn"
@@ -128,6 +139,8 @@ export default function TodoList({
   onToggleTodo,
   onAddTodo,
   onDeleteTodo,
+  onRescheduleTodo,
+  onRescheduleAllOverdue,
 }) {
   const [inputValue, setInputValue] = useState('')
   const [selectedDate, setSelectedDate] = useState(today)
@@ -198,6 +211,14 @@ export default function TodoList({
           <div className="overdue-section-title">
             <span>Overdue</span>
             <span className="badge badge-overdue">{overdueTodos.length}</span>
+            {overdueTodos.length > 1 && (
+              <button
+                className="overdue-move-all-btn"
+                onClick={() => onRescheduleAllOverdue(overdueTodos.map((t) => t.id), today)}
+              >
+                Move all to today
+              </button>
+            )}
           </div>
           {overdueTodos.map((todo) => (
             <div key={todo.id} className="overdue-row">
@@ -206,6 +227,7 @@ export default function TodoList({
                 onToggle={onToggleTodo}
                 onDelete={onDeleteTodo}
                 onRemind={setReminderTodo}
+                onReschedule={(todoId) => onRescheduleTodo(todoId, today)}
               />
               <span className="overdue-date">{formatDisplayDate(todo.date)}</span>
             </div>

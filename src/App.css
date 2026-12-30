@@ -1218,11 +1218,46 @@ body {
 
 .overdue-date {
   position: absolute;
-  right: 76px;
+  right: 110px;
   top: 50%;
   transform: translateY(-50%);
   font-size: 11px;
   font-weight: 600;
   color: #C2410C;
   pointer-events: none;
+}
+
+/* Reschedule overdue todo to today */
+.todo-reschedule-btn {
+  flex-shrink: 0;
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 13px;
+  padding: 2px 4px;
+  border-radius: 4px;
+  line-height: 1;
+  color: #C2410C;
+}
+
+.todo-reschedule-btn:hover {
+  background: #FFEDD5;
+}
+
+.overdue-move-all-btn {
+  margin-left: auto;
+  background: none;
+  border: 1px solid #FDBA74;
+  border-radius: 999px;
+  cursor: pointer;
+  padding: 3px 10px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  color: #C2410C;
+}
+
+.overdue-move-all-btn:hover {
+  background: #FFEDD5;
 }

@@ -308,6 +308,36 @@ export default function App() {
     }
   }, [todos])
 
+  // Move overdue todos to a new date (today). Optimistic; rolls back any
+  // todo whose update fails.
+  const handleRescheduleTodos = useCallback(async (todoIds, date) => {
+    const previous = new Map(
+      todos.filter((t) => todoIds.includes(t.id)).map((t) => [t.id, t.date])
+    )
+    if (previous.size === 0) return
+    setTodos((prev) =>
+      prev.map((t) => (previous.has(t.id) ? { ...t, date } : t))
+    )
+    const results = await Promise.allSettled(
+      [...previous.keys()].map((todoId) =>
+        apiFetch(`/api/todos/${todoId}`, {
+          method: 'PATCH',
+          body: JSON.stringify({ date }),
+        })
+      )
+    )
+    const failed = [...previous.keys()].filter(
+      (_, i) => results[i].status === 'rejected'
+    )
+    if (failed.length > 0) {
+      setTodos((prev) =>
+        prev.map((t) =>
+          failed.includes(t.id) ? { ...t, date: previous.get(t.id) } : t
+        )
+      )
+    }
+  }, [todos])
+
   // ── Render ─────────────────────────────────────────────────────────────────
   if (!token) {
     return <Login onLogin={handleLogin} />
@@ -395,6 +425,8 @@ export default function App() {
                 onToggleTodo={(todoId) => handleToggleTodo(todoId)}
                 onAddTodo={handleAddTodo}
                 onDeleteTodo={(todoId) => handleDeleteTodo(todoId)}
+                onRescheduleTodo={(todoId, date) => handleRescheduleTodos([todoId], date)}
+                onRescheduleAllOverdue={(todoIds, date) => handleRescheduleTodos(todoIds, date)}
               />
             </div>
           </>

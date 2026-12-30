@@ -198,11 +198,25 @@ app.delete('/api/todos/:id', requireAuth, async (req, res) => {
 })
 
 app.patch('/api/todos/:id', requireAuth, async (req, res) => {
-  const { completed } = req.body || {}
-  if (completed === undefined) {
-    return res.status(400).json({ error: 'completed field required' })
+  const { completed, date } = req.body || {}
+  if (completed === undefined && date === undefined) {
+    return res.status(400).json({ error: 'completed or date field required' })
   }
-  await pool.query('UPDATE todos SET completed = $1 WHERE id = $2', [completed, req.params.id])
+  if (date !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+    return res.status(400).json({ error: 'date must be YYYY-MM-DD' })
+  }
+  const sets = []
+  const values = []
+  if (completed !== undefined) {
+    values.push(completed)
+    sets.push(`completed = $${values.length}`)
+  }
+  if (date !== undefined) {
+    values.push(date)
+    sets.push(`date = $${values.length}`)
+  }
+  values.push(req.params.id)
+  await pool.query(`UPDATE todos SET ${sets.join(', ')} WHERE id = $${values.length}`, values)
   res.json({ success: true })
 })
 
