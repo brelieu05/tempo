@@ -85,7 +85,7 @@ function ReminderModal({ todo, onClose }) {
   )
 }
 
-function TodoRow({ todo, onToggle, onDelete, onRemind, onReschedule }) {
+function TodoRow({ todo, onToggle, onDelete, onRemind, onReschedule, dateLabel }) {
   return (
     <div className="todo-row">
       <button
@@ -100,6 +100,8 @@ function TodoRow({ todo, onToggle, onDelete, onRemind, onReschedule }) {
       <span className={`todo-text${todo.completed ? ' done' : ''}`}>
         {todo.text}
       </span>
+
+      {dateLabel && <span className="overdue-date">{dateLabel}</span>}
 
       {onReschedule && (
         <button
@@ -228,8 +230,8 @@ export default function TodoList({
                 onDelete={onDeleteTodo}
                 onRemind={setReminderTodo}
                 onReschedule={(todoId) => onRescheduleTodo(todoId, today)}
+                dateLabel={formatDisplayDate(todo.date)}
               />
-              <span className="overdue-date">{formatDisplayDate(todo.date)}</span>
             </div>
           ))}
         </div>
